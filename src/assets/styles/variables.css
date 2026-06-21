@@ -1,0 +1,64 @@
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cinzel+Decorative:wght@400;700&family=Noto+Serif+SC:wght@300;400;600&display=swap');
+
+:root {
+  /* ── General Theme (Deep Purple Starry Sky) ── */
+  --bg-primary: #0d0820;
+  --bg-secondary: #1a0a2e;
+  --bg-card: #160c2a;
+  --bg-panel: rgba(26, 10, 46, 0.85);
+
+  --color-gold: #c9a96e;
+  --color-gold-light: #f0d080;
+  --color-gold-dim: #8a6a3a;
+  --color-purple: #9b59b6;
+  --color-purple-light: #c39bd3;
+  --color-star-white: #e8e0ff;
+  --color-text: #d4c5f0;
+  --color-text-dim: #8a7aaa;
+  --color-border: rgba(201, 169, 110, 0.25);
+
+  /* ── Love Theme (Rose Gold) ── */
+  --love-bg-primary: #1a0818;
+  --love-bg-secondary: #2d0f22;
+  --love-bg-card: #220c1a;
+  --love-bg-panel: rgba(45, 15, 34, 0.88);
+
+  --love-rose: #c4788a;
+  --love-rose-light: #e8a0b0;
+  --love-rose-dim: #7a4050;
+  --love-purple: #c67eb8;
+  --love-purple-light: #e0aad8;
+  --love-text: #f0d8e8;
+  --love-text-dim: #9a7080;
+  --love-border: rgba(196, 120, 138, 0.28);
+
+  /* ── Suit Colors ── */
+  --suit-major: #c9a96e;
+  --suit-cups: #4a90d9;
+  --suit-wands: #e07b2a;
+  --suit-swords: #8ab4d4;
+  --suit-pentacles: #4caf82;
+
+  /* ── Typography ── */
+  --font-display: 'Cinzel Decorative', 'Cinzel', serif;
+  --font-heading: 'Cinzel', serif;
+  --font-body: 'Noto Serif SC', serif;
+
+  /* ── Spacing & Radius ── */
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-xl: 32px;
+
+  /* ── Shadows & Glows ── */
+  --glow-gold: 0 0 20px rgba(201, 169, 110, 0.4), 0 0 40px rgba(201, 169, 110, 0.15);
+  --glow-purple: 0 0 20px rgba(155, 89, 182, 0.5), 0 0 40px rgba(155, 89, 182, 0.2);
+  --glow-rose: 0 0 20px rgba(196, 120, 138, 0.45), 0 0 40px rgba(196, 120, 138, 0.18);
+  --shadow-card: 0 8px 32px rgba(0, 0, 0, 0.6), 0 2px 8px rgba(0, 0, 0, 0.4);
+  --shadow-panel: 0 16px 48px rgba(0, 0, 0, 0.7);
+
+  /* ── Transitions ── */
+  --transition-fast: 0.2s ease;
+  --transition-mid: 0.4s ease;
+  --transition-slow: 0.8s ease;
+}
