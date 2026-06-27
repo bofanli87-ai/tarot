@@ -132,7 +132,7 @@ const selectedSpread = ref('single')
 const question = ref('')
 
 const { drawnCards, flippedStates, allFlipped, drawCards, flipCard, reset: resetDraw } = useCardDraw()
-const { reading: aiReading, isStreaming, error: aiError, generateReading, reset: resetAI } = useDeepSeek()
+const { reading: aiReading, isStreaming, error: aiError, generateReading, reset: resetAI, restoreReading } = useDeepSeek()
 const { isCapturing, capturedImage, copySuccess, captureError, captureElement, downloadImage, copyLink } = useShare()
 
 const currentSpread = computed(() => SPREAD_OPTIONS.find(o => o.id === selectedSpread.value))
@@ -178,7 +178,8 @@ function buildSharePayload() {
     mode: 'general' as const,
     spread: selectedSpread.value,
     cards: drawnCards.value.map(c => ({ id: c.id, rev: c.isReversed })),
-    q: question.value || undefined
+    q: question.value || undefined,
+    reading: aiReading.value || undefined
   }
 }
 
@@ -210,13 +211,17 @@ onMounted(() => {
     flippedStates.value = cards.map(() => true)
     allFlipped.value = true
     step.value = 2
-    // Trigger AI reading for restored state
-    const positions = cards.map((card, i) => ({
-      label: spreadOpt.positions[i] || `第${i + 1}张`,
-      card
-    }))
-    generateReading(positions, question.value, 'general')
-    // Clear hash from URL without navigation
+    if (payload.reading) {
+      // Restore saved reading directly — no re-generation
+      restoreReading(payload.reading)
+    } else {
+      // Old share links without reading — fall back to generating
+      const positions = cards.map((card, i) => ({
+        label: spreadOpt.positions[i] || `第${i + 1}张`,
+        card
+      }))
+      generateReading(positions, question.value, 'general')
+    }
     history.replaceState(null, '', window.location.pathname)
   } catch {
     // invalid share link — ignore

@@ -8,6 +8,7 @@ export interface SharePayload {
   q?: string
   pA?: string
   pB?: string
+  reading?: string
 }
 
 /** Encode the current reading into a URL-safe base64 string */

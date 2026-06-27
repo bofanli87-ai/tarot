@@ -109,5 +109,11 @@ export function useDeepSeek() {
     isStreaming.value = false
   }
 
-  return { reading, isStreaming, error, generateReading, reset }
+  function restoreReading(text: string) {
+    reading.value = text
+    error.value = ''
+    isStreaming.value = false
+  }
+
+  return { reading, isStreaming, error, generateReading, reset, restoreReading }
 }

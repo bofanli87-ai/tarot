@@ -183,7 +183,7 @@ const personA = ref('')
 const personB = ref('')
 
 const { drawnCards, flippedStates, allFlipped, drawCards, flipCard, reset: resetDraw } = useCardDraw()
-const { reading: aiReading, isStreaming, error: aiError, generateReading, reset: resetAI } = useDeepSeek()
+const { reading: aiReading, isStreaming, error: aiError, generateReading, reset: resetAI, restoreReading } = useDeepSeek()
 const { isCapturing, capturedImage, copySuccess, captureError, captureElement, downloadImage, copyLink } = useShare()
 
 const currentSpread = computed(() => LOVE_SPREADS.find(s => s.id === selectedSpread.value))
@@ -248,7 +248,8 @@ function buildSharePayload() {
     cards: drawnCards.value.map(c => ({ id: c.id, rev: c.isReversed })),
     q: question.value || undefined,
     pA: personA.value || undefined,
-    pB: personB.value || undefined
+    pB: personB.value || undefined,
+    reading: aiReading.value || undefined
   }
 }
 
@@ -286,10 +287,14 @@ onMounted(() => {
       label: spreadOpt.positions[i] || `第${i + 1}张`,
       card
     }))
-    const extra = payload.spread === 'compatibility'
-      ? { personA: payload.pA, personB: payload.pB }
-      : undefined
-    generateReading(positions, question.value, 'love', extra)
+    if (payload.reading) {
+      restoreReading(payload.reading)
+    } else {
+      const extra = payload.spread === 'compatibility'
+        ? { personA: payload.pA, personB: payload.pB }
+        : undefined
+      generateReading(positions, question.value, 'love', extra)
+    }
     history.replaceState(null, '', window.location.pathname)
   } catch {
     // invalid share link — ignore
