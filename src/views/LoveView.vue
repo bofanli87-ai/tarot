@@ -1,5 +1,5 @@
 <template>
-  <div class="love-view" ref="shareTarget">
+  <div class="love-view">
     <StarCanvas :love-mode="true" />
     <div class="love-content">
       <!-- Header -->
@@ -111,11 +111,25 @@
       <span v-for="i in 8" :key="i" class="heart" :style="heartStyle(i)">♥</span>
     </div>
 
+    <!-- Off-screen share card -->
+    <ShareCard
+      ref="shareCardRef"
+      :cards="drawnCards"
+      :positions="currentSpread?.positions ?? []"
+      :spread-type="currentSpread?.name ?? ''"
+      :question="question"
+      :reading="aiReading"
+      :love-mode="true"
+      :person-a="personA"
+      :person-b="personB"
+    />
+
     <ShareModal
       :visible="showShare"
       :image-url="capturedImage"
       :is-capturing="isCapturing"
       :copy-success="copySuccess"
+      :capture-error="captureError"
       :love-mode="true"
       @close="showShare = false"
       @download="handleDownload"
@@ -125,17 +139,19 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import StarCanvas from '../components/StarCanvas.vue'
 import CardSpread from '../components/CardSpread.vue'
 import AIReading from '../components/AIReading.vue'
 import ShareModal from '../components/ShareModal.vue'
+import ShareCard from '../components/ShareCard.vue'
 import { useCardDraw } from '../composables/useCardDraw'
 import { useDeepSeek } from '../composables/useDeepSeek'
 import { useShare } from '../composables/useShare'
 import { useReadingStore } from '../stores/reading'
 import { useHistoryStore } from '../stores/history'
+import { decodeShareHash, rebuildCards } from '../utils/shareUrl'
 
 const router = useRouter()
 const readingStore = useReadingStore()
@@ -168,7 +184,7 @@ const personB = ref('')
 
 const { drawnCards, flippedStates, allFlipped, drawCards, flipCard, reset: resetDraw } = useCardDraw()
 const { reading: aiReading, isStreaming, error: aiError, generateReading, reset: resetAI } = useDeepSeek()
-const { isCapturing, capturedImage, copySuccess, captureElement, downloadImage, copyLink } = useShare()
+const { isCapturing, capturedImage, copySuccess, captureError, captureElement, downloadImage, copyLink } = useShare()
 
 const currentSpread = computed(() => LOVE_SPREADS.find(s => s.id === selectedSpread.value))
 
@@ -183,7 +199,7 @@ const questionPlaceholder = computed(() => {
 })
 
 const showShare = ref(false)
-const shareTarget = ref<HTMLElement | null>(null)
+const shareCardRef = ref<InstanceType<typeof ShareCard> | null>(null)
 
 function startReading() {
   const spread = currentSpread.value!
@@ -225,11 +241,20 @@ async function triggerAIReading() {
   historyStore.addEntry(state)
 }
 
+function buildSharePayload() {
+  return {
+    mode: 'love' as const,
+    spread: selectedSpread.value,
+    cards: drawnCards.value.map(c => ({ id: c.id, rev: c.isReversed })),
+    q: question.value || undefined,
+    pA: personA.value || undefined,
+    pB: personB.value || undefined
+  }
+}
+
 async function openShare() {
   showShare.value = true
-  if (shareTarget.value) {
-    await captureElement(shareTarget.value)
-  }
+  await captureElement(shareCardRef.value?.cardEl as HTMLElement)
 }
 
 function handleDownload() {
@@ -239,8 +264,37 @@ function handleDownload() {
 }
 
 async function handleCopyLink() {
-  await copyLink()
+  await copyLink(buildSharePayload())
 }
+
+onMounted(() => {
+  const payload = decodeShareHash()
+  if (!payload || payload.mode !== 'love') return
+  try {
+    const spreadOpt = LOVE_SPREADS.find(s => s.id === payload.spread)
+    if (!spreadOpt) return
+    selectedSpread.value = payload.spread
+    question.value = payload.q ?? ''
+    personA.value = payload.pA ?? ''
+    personB.value = payload.pB ?? ''
+    const cards = rebuildCards(payload)
+    drawnCards.value = cards
+    flippedStates.value = cards.map(() => true)
+    allFlipped.value = true
+    step.value = 2
+    const positions = cards.map((card, i) => ({
+      label: spreadOpt.positions[i] || `第${i + 1}张`,
+      card
+    }))
+    const extra = payload.spread === 'compatibility'
+      ? { personA: payload.pA, personB: payload.pB }
+      : undefined
+    generateReading(positions, question.value, 'love', extra)
+    history.replaceState(null, '', window.location.pathname)
+  } catch {
+    // invalid share link — ignore
+  }
+})
 
 function resetReading() {
   step.value = 1

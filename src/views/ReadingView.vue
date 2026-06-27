@@ -1,5 +1,5 @@
 <template>
-  <div class="reading-view" ref="shareTarget">
+  <div class="reading-view">
     <StarCanvas />
     <div class="reading-content">
       <!-- Header -->
@@ -80,11 +80,22 @@
       </Transition>
     </div>
 
+    <!-- Off-screen share card for screenshot capture -->
+    <ShareCard
+      ref="shareCardRef"
+      :cards="drawnCards"
+      :positions="currentSpread?.positions ?? []"
+      :spread-type="currentSpread?.name ?? ''"
+      :question="question"
+      :reading="aiReading"
+    />
+
     <ShareModal
       :visible="showShare"
       :image-url="capturedImage"
       :is-capturing="isCapturing"
       :copy-success="copySuccess"
+      :capture-error="captureError"
       @close="showShare = false"
       @download="handleDownload"
       @copy-link="handleCopyLink"
@@ -93,17 +104,19 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import StarCanvas from '../components/StarCanvas.vue'
 import CardSpread from '../components/CardSpread.vue'
 import AIReading from '../components/AIReading.vue'
 import ShareModal from '../components/ShareModal.vue'
+import ShareCard from '../components/ShareCard.vue'
 import { useCardDraw } from '../composables/useCardDraw'
 import { useDeepSeek } from '../composables/useDeepSeek'
 import { useShare } from '../composables/useShare'
 import { useReadingStore } from '../stores/reading'
 import { useHistoryStore } from '../stores/history'
+import { decodeShareHash, rebuildCards } from '../utils/shareUrl'
 
 const router = useRouter()
 const readingStore = useReadingStore()
@@ -120,11 +133,11 @@ const question = ref('')
 
 const { drawnCards, flippedStates, allFlipped, drawCards, flipCard, reset: resetDraw } = useCardDraw()
 const { reading: aiReading, isStreaming, error: aiError, generateReading, reset: resetAI } = useDeepSeek()
-const { isCapturing, capturedImage, copySuccess, captureElement, downloadImage, copyLink } = useShare()
+const { isCapturing, capturedImage, copySuccess, captureError, captureElement, downloadImage, copyLink } = useShare()
 
 const currentSpread = computed(() => SPREAD_OPTIONS.find(o => o.id === selectedSpread.value))
 const showShare = ref(false)
-const shareTarget = ref<HTMLElement | null>(null)
+const shareCardRef = ref<InstanceType<typeof ShareCard> | null>(null)
 
 function startReading() {
   const spread = currentSpread.value!
@@ -160,11 +173,18 @@ async function triggerAIReading() {
   historyStore.addEntry(state)
 }
 
+function buildSharePayload() {
+  return {
+    mode: 'general' as const,
+    spread: selectedSpread.value,
+    cards: drawnCards.value.map(c => ({ id: c.id, rev: c.isReversed })),
+    q: question.value || undefined
+  }
+}
+
 async function openShare() {
   showShare.value = true
-  if (shareTarget.value) {
-    await captureElement(shareTarget.value)
-  }
+  await captureElement(shareCardRef.value?.cardEl as HTMLElement)
 }
 
 function handleDownload() {
@@ -174,8 +194,34 @@ function handleDownload() {
 }
 
 async function handleCopyLink() {
-  await copyLink()
+  await copyLink(buildSharePayload())
 }
+
+onMounted(() => {
+  const payload = decodeShareHash()
+  if (!payload || payload.mode !== 'general') return
+  try {
+    const spreadOpt = SPREAD_OPTIONS.find(o => o.id === payload.spread)
+    if (!spreadOpt) return
+    selectedSpread.value = payload.spread
+    question.value = payload.q ?? ''
+    const cards = rebuildCards(payload)
+    drawnCards.value = cards
+    flippedStates.value = cards.map(() => true)
+    allFlipped.value = true
+    step.value = 2
+    // Trigger AI reading for restored state
+    const positions = cards.map((card, i) => ({
+      label: spreadOpt.positions[i] || `第${i + 1}张`,
+      card
+    }))
+    generateReading(positions, question.value, 'general')
+    // Clear hash from URL without navigation
+    history.replaceState(null, '', window.location.pathname)
+  } catch {
+    // invalid share link — ignore
+  }
+})
 
 function resetReading() {
   step.value = 1

@@ -17,9 +17,12 @@
             <div class="loading-dots"><span></span><span></span><span></span></div>
             <p>正在生成截图…</p>
           </div>
+          <div v-else-if="captureError" class="capture-error">
+            <span>⚠ {{ captureError }}</span>
+          </div>
 
           <div class="modal-actions">
-            <button class="btn btn-gold" :disabled="isCapturing" @click="$emit('download')">
+            <button class="btn btn-gold" :disabled="isCapturing || !imageUrl" @click="$emit('download')">
               ↓ 下载图片
             </button>
             <button class="btn btn-primary" @click="$emit('copy-link')">
@@ -38,6 +41,7 @@ defineProps<{
   imageUrl: string
   isCapturing: boolean
   copySuccess: boolean
+  captureError?: string
   loveMode?: boolean
 }>()
 
@@ -133,6 +137,16 @@ defineEmits<{
 }
 .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
 .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+.capture-error {
+  text-align: center;
+  font-size: 0.82rem;
+  color: #e07b2a;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  background: rgba(224,123,42,0.08);
+  border-radius: 8px;
+}
 
 .modal-actions {
   display: flex;
